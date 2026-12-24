@@ -64,11 +64,26 @@ cmake -S $MBEDTLS -B $MBEDTLS/build \
 cmake --build $MBEDTLS/build -j$(nproc)
 cmake --install $MBEDTLS/build
 
-./configure \
+# Static dav1d, for AV1
+DAV1D=$PWD/../dav1d
+git clone --depth 1 --branch 1.5.5 \
+  https://code.videolan.org/videolan/dav1d.git $DAV1D
+meson setup $DAV1D/build $DAV1D \
+  --prefix=$DAV1D/install \
+  --libdir=lib \
+  --buildtype=release \
+  --default-library=static \
+  -Denable_tools=false \
+  -Denable_tests=false
+ninja -C $DAV1D/build install
+
+# Requires vulkan-headers
+PKG_CONFIG_PATH=$DAV1D/install/lib/pkgconfig ./configure \
   --enable-gpl \
   --enable-version3 \
   --enable-libx264 \
   --enable-libopus \
+  --enable-libdav1d \
   --enable-mbedtls \
   --enable-shared \
   --enable-static \
