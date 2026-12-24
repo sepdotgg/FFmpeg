@@ -46,15 +46,36 @@ avoided because they are not part of our review process and will be ignored.
 
 # Compiling for Warcraft Recorder (Linux)
 ```
+# Static mbedTLS, for https support. Threading must be enabled.
+MBEDTLS=$PWD/../mbedtls
+git clone --depth 1 --branch v3.6.8 --recurse-submodules --shallow-submodules \
+  https://github.com/Mbed-TLS/mbedtls.git $MBEDTLS
+(cd $MBEDTLS && python3 scripts/config.py set MBEDTLS_THREADING_C)
+(cd $MBEDTLS && python3 scripts/config.py set MBEDTLS_THREADING_PTHREAD)
+cmake -S $MBEDTLS -B $MBEDTLS/build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DUSE_STATIC_MBEDTLS_LIBRARY=ON \
+  -DUSE_SHARED_MBEDTLS_LIBRARY=OFF \
+  -DENABLE_PROGRAMS=OFF \
+  -DENABLE_TESTING=OFF \
+  -DCMAKE_INSTALL_LIBDIR=lib \
+  -DCMAKE_INSTALL_PREFIX=$MBEDTLS/install
+cmake --build $MBEDTLS/build -j$(nproc)
+cmake --install $MBEDTLS/build
+
 ./configure \
   --enable-gpl \
+  --enable-version3 \
   --enable-libx264 \
   --enable-libopus \
+  --enable-mbedtls \
   --enable-shared \
   --enable-static \
   --disable-sndio \
-  --extra-cflags="-fPIC -include $PWD/glibc-compat.h" \
+  --extra-cflags="-fPIC -include $PWD/glibc-compat.h -I$MBEDTLS/install/include" \
   --extra-cxxflags="-fPIC" \
+  --extra-ldflags="-L$MBEDTLS/install/lib" \
   --prefix=$PWD/build
 
 # Disable isatty to avoid seccomp sandbox crashes in Electron
